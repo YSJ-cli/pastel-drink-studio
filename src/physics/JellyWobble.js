@@ -2,11 +2,7 @@ import * as THREE from 'three';
 
 export class JellyWobbleController {
   constructor({ canvas, camera, controls, cavity, cupGroup }) {
-    this.canvas = canvas;
-    this.camera = camera;
-    this.controls = controls;
-    this.cavity = cavity;
-    this.cupGroup = cupGroup;
+    Object.assign(this, { canvas, camera, controls, cavity, cupGroup });
 
     this.cupPos = new THREE.Vector2(0, 0);
     this.cupVel = new THREE.Vector2(0, 0);

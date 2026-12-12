@@ -17,65 +17,42 @@ function createRoundedSquareShape(halfSize, cornerRadius) {
   return s;
 }
 
+// 共享挤出流程，各行保留原形状的轮廓与光学参数。
+const ROUNDED_FRUIT = {
+  ice:        { halfSize: 0.088, cornerRadius: 0.028, depth: 0.12, bevelSegments: 4, bevel: 0.042, curves: 12, z: -0.06 },
+  jelly_cube: { halfSize: 0.068, cornerRadius: 0.024, depth: 0.09, bevelSegments: 3, bevel: 0.032, curves: 10, z: -0.045 },
+  jelly:      { halfSize: 0.074, cornerRadius: 0.028, depth: 0.092, bevelSegments: 3, bevel: 0.034, curves: 12, z: -0.046 },
+  nata_coco:  { halfSize: 0.064, cornerRadius: 0.022, depth: 0.072, bevelSegments: 3, bevel: 0.022, curves: 10, z: -0.036 }
+};
+
+function extrudeFruit(shape, depth, bevelSegments, bevelSize, bevelThickness, curveSegments, x, y, z) {
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, bevelEnabled: true, bevelSegments, steps: 1, bevelSize, bevelThickness, curveSegments
+  });
+  geo.translate(x, y, z);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createFruitGeometry(type) {
-  if (type === 'kiwi') {
+  if (type === 'kiwi' || type === 'lemon') {
     const shape = new THREE.Shape();
-    const r = 0.25;
+    const isKiwi = type === 'kiwi';
+    const r = isKiwi ? 0.25 : 0.24;
     shape.absarc(0, 0, r, 0, Math.PI, false);
     shape.lineTo(-r, 0);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.065,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.018,
-      bevelThickness: 0.018,
-      curveSegments: 24
-    });
-    geo.translate(0, -0.06, -0.0325);
-    geo.computeVertexNormals();
-    return geo;
+    const bevel = isKiwi ? 0.018 : 0.014;
+    return extrudeFruit(shape, isKiwi ? 0.065 : 0.045, 3, bevel, bevel, 24,
+      0, isKiwi ? -0.06 : -0.05, isKiwi ? -0.0325 : -0.0225);
   }
-
-  if (type === 'lemon') {
-    const shape = new THREE.Shape();
-    const r = 0.24;
-    shape.absarc(0, 0, r, 0, Math.PI, false);
-    shape.lineTo(-r, 0);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.045,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.014,
-      bevelThickness: 0.014,
-      curveSegments: 24
-    });
-    geo.translate(0, -0.05, -0.0225);
-    geo.computeVertexNormals();
-    return geo;
-  }
-
   if (type === 'citrus') {
     const shape = new THREE.Shape();
     const r = 0.28;
     shape.moveTo(0, 0);
     shape.absarc(0, 0, r, -0.58, 0.58, false);
     shape.lineTo(0, 0);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.11,
-      bevelEnabled: true,
-      bevelSegments: 4,
-      steps: 1,
-      bevelSize: 0.025,
-      bevelThickness: 0.028,
-      curveSegments: 20
-    });
-    geo.translate(-0.11, 0, -0.055);
-    geo.computeVertexNormals();
-    return geo;
+    return extrudeFruit(shape, 0.11, 4, 0.025, 0.028, 20, -0.11, 0, -0.055);
   }
-
   if (type === 'pineapple') {
     const shape = new THREE.Shape();
     shape.moveTo(-0.14, -0.11);
@@ -83,18 +60,7 @@ export function createFruitGeometry(type) {
     shape.quadraticCurveTo(0.16, 0.04, 0.09, 0.12);
     shape.quadraticCurveTo(-0.02, 0.14, -0.13, 0.09);
     shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.11,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.026,
-      bevelThickness: 0.026,
-      curveSegments: 14
-    });
-    geo.translate(0, 0, -0.055);
-    geo.computeVertexNormals();
-    return geo;
+    return extrudeFruit(shape, 0.11, 3, 0.026, 0.026, 14, 0, 0, -0.055);
   }
 
   if (type === 'cherry') {
@@ -116,36 +82,10 @@ export function createFruitGeometry(type) {
     return geo;
   }
 
-  if (type === 'ice') {
-    const shape = createRoundedSquareShape(0.088, 0.028);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.12,
-      bevelEnabled: true,
-      bevelSegments: 4,
-      steps: 1,
-      bevelSize: 0.042,
-      bevelThickness: 0.042,
-      curveSegments: 12
-    });
-    geo.translate(0, 0, -0.06);
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  if (type === 'jelly_cube') {
-    const shape = createRoundedSquareShape(0.068, 0.024);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.09,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.032,
-      bevelThickness: 0.032,
-      curveSegments: 10
-    });
-    geo.translate(0, 0, -0.045);
-    geo.computeVertexNormals();
-    return geo;
+  if (typeof type === 'string' && Object.hasOwn(ROUNDED_FRUIT, type)) {
+    const spec = ROUNDED_FRUIT[type];
+    const shape = createRoundedSquareShape(spec.halfSize, spec.cornerRadius);
+    return extrudeFruit(shape, spec.depth, spec.bevelSegments, spec.bevel, spec.bevel, spec.curves, 0, 0, spec.z);
   }
 
   if (type === 'boba') {
@@ -206,22 +146,6 @@ export function createFruitGeometry(type) {
     return geo;
   }
 
-  if (type === 'jelly') {
-    const shape = createRoundedSquareShape(0.074, 0.028);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.092,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.034,
-      bevelThickness: 0.034,
-      curveSegments: 12
-    });
-    geo.translate(0, 0, -0.046);
-    geo.computeVertexNormals();
-    return geo;
-  }
-
   if (type === 'taro_paste') {
     const geo = new THREE.SphereGeometry(0.155, 24, 18);
     const pos = geo.attributes.position;
@@ -238,22 +162,6 @@ export function createFruitGeometry(type) {
       y = y * 0.88;
       pos.setXYZ(i, x, y, z);
     }
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  if (type === 'nata_coco') {
-    const shape = createRoundedSquareShape(0.064, 0.022);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.072,
-      bevelEnabled: true,
-      bevelSegments: 3,
-      steps: 1,
-      bevelSize: 0.022,
-      bevelThickness: 0.022,
-      curveSegments: 10
-    });
-    geo.translate(0, 0, -0.036);
     geo.computeVertexNormals();
     return geo;
   }

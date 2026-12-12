@@ -9,22 +9,16 @@ import {
 } from './PaintedIcons.js';
 
 const STARTERS = [
-  {
-    key: 'kiwi',
-    ariaLabel: '以青柠薄荷冻开场'
-  },
-  {
-    key: 'cherry',
-    ariaLabel: '以樱桃云朵奶冻开场'
-  },
-  {
-    key: 'sunset',
-    ariaLabel: '以暮色微醺芭菲开场'
-  },
-  {
-    key: 'empty',
-    ariaLabel: '从空杯开始调制'
-  }
+  { key: 'kiwi', ariaLabel: '以青柠薄荷冻开场', swatch: {
+    id: 'mojito', swatch: '#7ae288', absorb: '#45b568', creaminess: 0.16, isCocktail: true
+  } },
+  { key: 'cherry', ariaLabel: '以樱桃云朵奶冻开场', swatch: {
+    id: 'strawberry_milk', swatch: '#f6c8d5', absorb: '#dda4b5', creaminess: 0.90, isCocktail: false
+  } },
+  { key: 'sunset', ariaLabel: '以暮色微醺芭菲开场', swatch: {
+    id: 'sunset_fizz', swatch: '#f2b37c', absorb: '#9869ca', creaminess: 0.18, isCocktail: true
+  } },
+  { key: 'empty', ariaLabel: '从空杯开始调制' }
 ];
 
 export class EntryOverlay {
@@ -106,33 +100,8 @@ export class EntryOverlay {
 
       const iconCanvas = document.createElement('canvas');
       iconCanvas.className = 'painted-swatch';
-      if (item.key === 'kiwi') {
-        renderBaseGouacheSwatch(iconCanvas, {
-          id: 'mojito',
-          swatch: '#7ae288',
-          absorb: '#45b568',
-          creaminess: 0.16,
-          isCocktail: true
-        });
-      } else if (item.key === 'cherry') {
-        renderBaseGouacheSwatch(iconCanvas, {
-          id: 'strawberry_milk',
-          swatch: '#f6c8d5',
-          absorb: '#dda4b5',
-          creaminess: 0.90,
-          isCocktail: false
-        });
-      } else if (item.key === 'sunset') {
-        renderBaseGouacheSwatch(iconCanvas, {
-          id: 'sunset_fizz',
-          swatch: '#f2b37c',
-          absorb: '#9869ca',
-          creaminess: 0.18,
-          isCocktail: true
-        });
-      } else {
-        renderEmptyGlassMiniIcon(iconCanvas);
-      }
+      if (item.swatch) renderBaseGouacheSwatch(iconCanvas, item.swatch);
+      else renderEmptyGlassMiniIcon(iconCanvas);
 
       wrap.append(iconCanvas, renderActiveHaloSVG());
       btn.appendChild(wrap);

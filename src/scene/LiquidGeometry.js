@@ -76,17 +76,9 @@ function buildUnitLiquidGeometry(radialSegments = 72, heightSegments = 36, capRi
   return geo;
 }
 
+const CUP_TYPES = ['deli', 'tulip', 'jar', 'coupe', 'ribbed', 'goblet', 'bubble', 'chalice', 'square'];
 function cupTypeToIndex(ct) {
-  if (ct === 'deli') return 1;
-  if (ct === 'tulip') return 2;
-  if (ct === 'jar') return 3;
-  if (ct === 'coupe') return 4;
-  if (ct === 'ribbed') return 5;
-  if (ct === 'goblet') return 6;
-  if (ct === 'bubble') return 7;
-  if (ct === 'chalice') return 8;
-  if (ct === 'square') return 9;
-  return 0;
+  return CUP_TYPES.indexOf(ct) + 1;
 }
 
 export function createMultiLayerLiquidVolume(preset) {

@@ -1,3 +1,21 @@
+// 保持 Canvas 指令和随机调用顺序，复用相同的杯身、杯口绘制流程。
+function fillAndStroke(ctx, fill, stroke, width, join) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = width;
+  if (join) ctx.lineJoin = join;
+  ctx.stroke();
+}
+
+function paintingContext(canvas, width, height) {
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+  return ctx;
+}
+
 function hashSeed(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -198,10 +216,7 @@ function applyColdPressGrain(ctx, w, h, rand, { grainAmp = 18, fleckCount = 4, d
 
 export function renderBaseGouacheSwatch(canvas, liquid) {
   const size = 112;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
+  const ctx = paintingContext(canvas, size, size);
 
   const rand = mulberry32(hashSeed(`base_${liquid.id}`));
   const cx = size * 0.5;
@@ -264,10 +279,7 @@ export function renderBaseGouacheSwatch(canvas, liquid) {
 
 export function renderToppingMiniPainting(canvas, toppingId) {
   const size = 112;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
+  const ctx = paintingContext(canvas, size, size);
 
   const rand = mulberry32(hashSeed(`topping_${toppingId}`));
   const cx = size * 0.5;
@@ -563,10 +575,7 @@ export function renderToppingMiniPainting(canvas, toppingId) {
 export function renderBrushPillCanvas(canvas, tintHex = '#e6dfd0') {
   const w = 156;
   const h = 54;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed(`pill_${tintHex}`));
   const base = hexToRgb(tintHex);
@@ -595,10 +604,7 @@ export function renderBrushPillCanvas(canvas, tintHex = '#e6dfd0') {
 export function renderBrushDivider(canvas) {
   const w = 280;
   const h = 18;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed('brush_divider'));
   paintBrushStroke(
@@ -659,10 +665,7 @@ export function renderActiveHaloSVG() {
 export function renderTitleWashCanvas(canvas) {
   const w = 340;
   const h = 92;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed('entry_title_wash'));
   paintBrushStroke(ctx, 26, h * 0.56, w - 28, h * 0.48, 34, 'rgba(217, 239, 230, 0.70)', rand, 3.2);
@@ -675,10 +678,7 @@ export function renderTitleWashCanvas(canvas) {
 export function renderPigmentStripCanvas(canvas) {
   const w = 220;
   const h = 38;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed('entry_pigment_strip'));
   const palette = ['#f6c8d5', '#c99364', '#9ad482', '#7ae2e8', '#cfa0f2'];
@@ -703,10 +703,7 @@ export function renderPigmentStripCanvas(canvas) {
 export function renderEntryCtaBrushCanvas(canvas, tintHex = '#88dac3') {
   const w = 320;
   const h = 104;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed(`entry_cta_${tintHex}`));
   const baseRgb = hexToRgb(tintHex);
@@ -736,10 +733,7 @@ export function renderEntryCtaBrushCanvas(canvas, tintHex = '#88dac3') {
 
 export function renderEmptyGlassMiniIcon(canvas) {
   const size = 112;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
+  const ctx = paintingContext(canvas, size, size);
 
   const rand = mulberry32(hashSeed('starter_empty_cup'));
   const cx = size * 0.5;
@@ -791,10 +785,7 @@ export function renderCustomPaletteStripCanvas(canvas, hexColors = []) {
   const colors = hexColors.length > 0 ? hexColors.slice(0, 5) : ['#d8eee8'];
   const w = 220;
   const h = 40;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, w, h);
+  const ctx = paintingContext(canvas, w, h);
 
   const rand = mulberry32(hashSeed(`custom_strip_${colors.join('_')}`));
   const stepX = Math.min(40, (w - 40) / Math.max(1, colors.length));
@@ -815,370 +806,117 @@ export function renderCustomPaletteStripCanvas(canvas, hexColors = []) {
   applyColdPressGrain(ctx, w, h, rand, { grainAmp: 14, fleckCount: 3, dryEdge: true });
 }
 
+const CUP_ICON_PAINTINGS = {
+  cup_bulky: {
+    dab: [4, 29, 25, -0.08, '#d4ebe6', 0.4],
+    body: [['M', 28, 34], ['L', 84, 34], ['L', 79, 56], ['L', 71, 82], ['L', 41, 82], ['L', 33, 56], ['Z']],
+    fill: 'rgba(222, 244, 240, 0.72)', width: 2.6,
+    strokes: [[45, 39, 48, 79, 1.8, 'rgba(90, 120, 118, 0.45)', 0.6], [67, 39, 64, 79, 1.8, 'rgba(255, 253, 248, 0.8)', 0.6]],
+    rim: [34, 28, 7.5], rimFill: 'rgba(248, 252, 250, 0.75)', rimWidth: 2.3
+  },
+  cup_deli: {
+    dab: [5, 29, 24, 0.1, '#f4d9e2', 0.4],
+    body: [['M', 26, 38], ['L', 86, 38], ['L', 75, 76], ['Q', 56, 86, 37, 76], ['Z']],
+    fill: 'rgba(250, 224, 232, 0.72)', width: 2.6,
+    rim: [38, 30, 8.5], rimFill: 'rgba(255, 248, 250, 0.78)', rimWidth: 2.3,
+    after: [[37, 48, 43, 73, 3.2, 'rgba(255, 253, 249, 0.85)', 0.6]]
+  },
+  cup_tulip: {
+    dab: [2, 26, 28, -0.04, '#f3d4d8', 0.42],
+    body: [['M', 35, 24], ['Q', 30, 48, 33, 62], ['Q', 38, 76, 48, 82], ['Q', 36, 86, 37, 91], ['L', 75, 91], ['Q', 76, 86, 64, 82], ['Q', 74, 76, 79, 62], ['Q', 82, 48, 77, 24], ['Z']],
+    fill: 'rgba(249, 224, 242, 0.72)', width: 2.5,
+    strokes: [[44, 34, 46, 72, 1.8, 'rgba(255, 253, 249, 0.85)', 0.5], [56, 32, 56, 74, 1.5, 'rgba(130, 112, 146, 0.38)', 0.5], [68, 34, 66, 72, 1.7, 'rgba(130, 112, 146, 0.34)', 0.5]],
+    rim: [24, 21, 5.8], rimFill: 'rgba(255, 249, 252, 0.78)', rimWidth: 2.2
+  },
+  cup_jar: {
+    dab: [4, 29, 26, 0.04, '#dbe7cc', 0.42],
+    body: [['M', 39, 31], ['Q', 37, 42, 31, 52], ['Q', 25, 68, 34, 81], ['Q', 56, 89, 78, 81], ['Q', 87, 68, 81, 52], ['Q', 75, 42, 73, 31], ['Z']],
+    fill: 'rgba(237, 245, 224, 0.74)', width: 2.6,
+    rim: [31, 19, 6.2], rimFill: 'rgba(252, 253, 246, 0.85)', rimWidth: 2.4,
+    after: [[35, 56, 39, 75, 3.4, 'rgba(255, 254, 249, 0.88)', 0.6]]
+  },
+  cup_coupe: {
+    dab: [2, 30, 26, -0.06, '#f5ddb8', 0.42],
+    body: [['M', 22, 30], ['Q', 23, 58, 49, 71], ['Q', 51, 78, 36, 86], ['L', 76, 86], ['Q', 61, 78, 63, 71], ['Q', 89, 58, 90, 30], ['Z']],
+    fill: 'rgba(252, 238, 214, 0.74)', width: 2.5,
+    strokes: [[34, 40, 44, 63, 1.8, 'rgba(255, 253, 248, 0.88)', 0.5], [56, 39, 56, 65, 1.5, 'rgba(155, 118, 86, 0.34)', 0.5], [76, 40, 66, 63, 1.6, 'rgba(155, 118, 86, 0.30)', 0.5]],
+    rim: [30, 34, 7.5], rimFill: 'rgba(255, 251, 242, 0.80)', rimWidth: 2.2
+  },
+  cup_ribbed: {
+    dab: [4, 28, 27, 0.04, '#e4d2bc', 0.42],
+    body: [['M', 33, 25], ['L', 79, 25], ['L', 77, 65], ['Q', 72, 70, 71, 75], ['L', 69, 86], ['Q', 56, 90, 43, 86], ['L', 41, 75], ['Q', 40, 70, 35, 65], ['Z']],
+    fill: 'rgba(244, 232, 216, 0.74)', width: 2.5,
+    strokes: [[43, 33, 44, 63, 1.8, 'rgba(255, 253, 249, 0.88)', 0.45], [52, 33, 52, 64, 1.4, 'rgba(132, 108, 86, 0.36)', 0.45], [61, 33, 61, 64, 1.4, 'rgba(132, 108, 86, 0.34)', 0.45], [70, 33, 69, 63, 1.5, 'rgba(132, 108, 86, 0.30)', 0.45]],
+    rim: [25, 23, 6.2], rimFill: 'rgba(255, 250, 244, 0.80)', rimWidth: 2.2
+  },
+  cup_goblet: {
+    dab: [2, 29, 28, -0.05, '#c8cbf2', 0.44],
+    body: [['M', 28, 25], ['L', 35, 51], ['L', 48, 66], ['L', 46, 77], ['L', 36, 87], ['L', 76, 87], ['L', 66, 77], ['L', 64, 66], ['L', 77, 51], ['L', 84, 25], ['Z']],
+    fill: 'rgba(222, 226, 252, 0.74)', width: 2.5,
+    strokes: [[43, 32, 51, 64, 1.7, 'rgba(255, 254, 255, 0.90)', 0.45], [69, 32, 61, 64, 1.6, 'rgba(92, 98, 168, 0.42)', 0.45]],
+    rim: [25, 28, 6.8], rimFill: 'rgba(246, 248, 255, 0.82)', rimWidth: 2.2
+  },
+  cup_bubble: {
+    dab: [3, 30, 27, 0.05, '#f8c6da', 0.44],
+    body: [['M', 34, 26], ['Q', 22, 41, 37, 54], ['Q', 22, 70, 36, 85], ['Q', 56, 91, 76, 85], ['Q', 90, 70, 75, 54], ['Q', 90, 41, 78, 26], ['Z']],
+    fill: 'rgba(252, 224, 236, 0.74)', width: 2.5,
+    strokes: [[35, 38, 39, 49, 2.8, 'rgba(255, 254, 252, 0.88)', 0.55], [34, 64, 39, 78, 3, 'rgba(255, 254, 252, 0.88)', 0.55]],
+    rim: [26, 22, 6], rimFill: 'rgba(255, 248, 252, 0.82)', rimWidth: 2.2
+  },
+  cup_chalice: {
+    dab: [2, 32, 24, -0.04, '#fce0b2', 0.44],
+    body: [['M', 18, 34], ['Q', 22, 58, 46, 69], ['Q', 48, 78, 36, 86], ['L', 76, 86], ['Q', 64, 78, 66, 69], ['Q', 90, 58, 94, 34], ['Z']],
+    fill: 'rgba(255, 236, 204, 0.76)', width: 2.5,
+    strokes: [[31, 44, 42, 64, 1.8, 'rgba(255, 254, 248, 0.90)', 0.5], [56, 43, 56, 65, 1.5, 'rgba(180, 108, 62, 0.34)', 0.5], [81, 44, 70, 64, 1.6, 'rgba(180, 108, 62, 0.30)', 0.5]],
+    rim: [34, 38, 8.2], rimFill: 'rgba(255, 250, 238, 0.82)', rimWidth: 2.2
+  },
+  cup_square: {
+    dab: [2, 30, 27, 0.04, '#baeef5', 0.44],
+    body: [['M', 28, 31], ['L', 31, 80], ['Q', 44, 87, 58, 86], ['Q', 72, 85, 81, 78], ['L', 84, 29], ['Q', 71, 35, 58, 35], ['Q', 43, 35, 28, 31], ['Z']],
+    fill: 'rgba(220, 247, 252, 0.76)', width: 2.5,
+    strokes: [[58, 37, 58, 84, 2.2, 'rgba(255, 254, 252, 0.92)', 0.5], [33, 39, 35, 73, 2.4, 'rgba(255, 254, 252, 0.84)', 0.5], [35, 78, 77, 76, 3.2, 'rgba(255, 253, 248, 0.88)', 0.45]],
+    rimPath: [['M', 28, 31], ['Q', 42, 23, 56, 23], ['Q', 70, 23, 84, 29], ['Q', 71, 35, 58, 35], ['Q', 43, 35, 28, 31], ['Z']],
+    rimFill: 'rgba(244, 253, 255, 0.84)', rimWidth: 2.2
+  }
+};
+
+function paintCupIcon(ctx, spec, rand, cx, cy, ink) {
+  const trace = (commands) => {
+    const methods = { M: 'moveTo', L: 'lineTo', Q: 'quadraticCurveTo', Z: 'closePath' };
+    for (const [command, ...args] of commands) ctx[methods[command]](...args);
+  };
+  const strokes = (items = []) => {
+    for (const [x1, y1, x2, y2, width, color, jitter] of items) {
+      paintBrushStroke(ctx, x1, y1, x2, y2, width, color, rand, jitter);
+    }
+  };
+  const [dy, rx, ry, angle, color, hiAlpha] = spec.dab;
+  paintGouacheDab(ctx, cx, cy + dy, rx, ry, angle, color, rand, { noShadow: true, hiAlpha });
+  ctx.save();
+  ctx.beginPath();
+  trace(spec.body);
+  fillAndStroke(ctx, spec.fill, ink, spec.width, 'round');
+  strokes(spec.strokes);
+  ctx.beginPath();
+  if (spec.rimPath) trace(spec.rimPath);
+  else ctx.ellipse(cx, ...spec.rim, 0, 0, Math.PI * 2);
+  fillAndStroke(ctx, spec.rimFill, ink, spec.rimWidth);
+  ctx.restore();
+  strokes(spec.after);
+  applyColdPressGrain(ctx, 112, 112, rand, { grainAmp: 15, fleckCount: 2 });
+}
+
 export function renderToolIconCanvas(canvas, toolId) {
   const size = 112;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
+  const ctx = paintingContext(canvas, size, size);
 
   const rand = mulberry32(hashSeed(`tool_${toolId}`));
   const cx = size * 0.5;
   const cy = size * 0.5;
   const ink = 'rgba(59, 53, 45, 0.78)';
 
-  if (toolId === 'cup_bulky') {
-    paintGouacheDab(ctx, cx, cy + 4, 29, 25, -0.08, '#d4ebe6', rand, { noShadow: true, hiAlpha: 0.4 });
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(28, 34);
-    ctx.lineTo(84, 34);
-    ctx.lineTo(79, 56);
-    ctx.lineTo(71, 82);
-    ctx.lineTo(41, 82);
-    ctx.lineTo(33, 56);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(222, 244, 240, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Faceted prism ridge lines & top rim ellipse
-    paintBrushStroke(ctx, 45, 39, 48, 79, 1.8, 'rgba(90, 120, 118, 0.45)', rand, 0.6);
-    paintBrushStroke(ctx, 67, 39, 64, 79, 1.8, 'rgba(255, 253, 248, 0.8)', rand, 0.6);
-    ctx.beginPath();
-    ctx.ellipse(cx, 34, 28, 7.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(248, 252, 250, 0.75)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.3;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_deli') {
-    paintGouacheDab(ctx, cx, cy + 5, 29, 24, 0.1, '#f4d9e2', rand, { noShadow: true, hiAlpha: 0.4 });
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(26, 38);
-    ctx.lineTo(86, 38);
-    ctx.lineTo(75, 76);
-    ctx.quadraticCurveTo(56, 86, 37, 76);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(250, 224, 232, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx, 38, 30, 8.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 248, 250, 0.78)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.3;
-    ctx.stroke();
-    ctx.restore();
-    paintBrushStroke(ctx, 37, 48, 43, 73, 3.2, 'rgba(255, 253, 249, 0.85)', rand, 0.6);
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_tulip') {
-    paintGouacheDab(ctx, cx, cy + 2, 26, 28, -0.04, '#f3d4d8', rand, { noShadow: true, hiAlpha: 0.42 });
-    ctx.save();
-    // Slender fluted tulip bowl + footed crystal base
-    ctx.beginPath();
-    ctx.moveTo(35, 24);
-    ctx.quadraticCurveTo(30, 48, 33, 62);
-    ctx.quadraticCurveTo(38, 76, 48, 82);
-    ctx.quadraticCurveTo(36, 86, 37, 91);
-    ctx.lineTo(75, 91);
-    ctx.quadraticCurveTo(76, 86, 64, 82);
-    ctx.quadraticCurveTo(74, 76, 79, 62);
-    ctx.quadraticCurveTo(82, 48, 77, 24);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(249, 224, 242, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Vertical crystal flutes & slender top ellipse
-    paintBrushStroke(ctx, 44, 34, 46, 72, 1.8, 'rgba(255, 253, 249, 0.85)', rand, 0.5);
-    paintBrushStroke(ctx, 56, 32, 56, 74, 1.5, 'rgba(130, 112, 146, 0.38)', rand, 0.5);
-    paintBrushStroke(ctx, 68, 34, 66, 72, 1.7, 'rgba(130, 112, 146, 0.34)', rand, 0.5);
-
-    ctx.beginPath();
-    ctx.ellipse(cx, 24, 21, 5.8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 249, 252, 0.78)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_jar') {
-    paintGouacheDab(ctx, cx, cy + 4, 29, 26, 0.04, '#dbe7cc', rand, { noShadow: true, hiAlpha: 0.42 });
-    ctx.save();
-    // Chubby rounded cafe pudding jar with cinched neck
-    ctx.beginPath();
-    ctx.moveTo(39, 31);
-    ctx.quadraticCurveTo(37, 42, 31, 52);
-    ctx.quadraticCurveTo(25, 68, 34, 81);
-    ctx.quadraticCurveTo(56, 89, 78, 81);
-    ctx.quadraticCurveTo(87, 68, 81, 52);
-    ctx.quadraticCurveTo(75, 42, 73, 31);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(237, 245, 224, 0.74)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Thick rounded milk-jar collar ellipse
-    ctx.beginPath();
-    ctx.ellipse(cx, 31, 19, 6.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(252, 253, 246, 0.85)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-    ctx.restore();
-    paintBrushStroke(ctx, 35, 56, 39, 75, 3.4, 'rgba(255, 254, 249, 0.88)', rand, 0.6);
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_coupe') {
-    paintGouacheDab(ctx, cx, cy + 2, 30, 26, -0.06, '#f5ddb8', rand, { noShadow: true, hiAlpha: 0.42 });
-    ctx.save();
-    // Wide scalloped vintage lotus goblet + pedestal crystal foot
-    ctx.beginPath();
-    ctx.moveTo(22, 30);
-    ctx.quadraticCurveTo(23, 58, 49, 71);
-    ctx.quadraticCurveTo(51, 78, 36, 86);
-    ctx.lineTo(76, 86);
-    ctx.quadraticCurveTo(61, 78, 63, 71);
-    ctx.quadraticCurveTo(89, 58, 90, 30);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(252, 238, 214, 0.74)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Scalloped bowl highlight flutes & wide rim ellipse
-    paintBrushStroke(ctx, 34, 40, 44, 63, 1.8, 'rgba(255, 253, 248, 0.88)', rand, 0.5);
-    paintBrushStroke(ctx, 56, 39, 56, 65, 1.5, 'rgba(155, 118, 86, 0.34)', rand, 0.5);
-    paintBrushStroke(ctx, 76, 40, 66, 63, 1.6, 'rgba(155, 118, 86, 0.30)', rand, 0.5);
-
-    ctx.beginPath();
-    ctx.ellipse(cx, 30, 34, 7.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 251, 242, 0.80)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_ribbed') {
-    paintGouacheDab(ctx, cx, cy + 4, 28, 27, 0.04, '#e4d2bc', rand, { noShadow: true, hiAlpha: 0.42 });
-    ctx.save();
-    // Tall straight cafe stepped ribbed glass with cinched lower foot
-    ctx.beginPath();
-    ctx.moveTo(33, 25);
-    ctx.lineTo(79, 25);
-    ctx.lineTo(77, 65);
-    ctx.quadraticCurveTo(72, 70, 71, 75);
-    ctx.lineTo(69, 86);
-    ctx.quadraticCurveTo(56, 90, 43, 86);
-    ctx.lineTo(41, 75);
-    ctx.quadraticCurveTo(40, 70, 35, 65);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(244, 232, 216, 0.74)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Vertical crystal ribs & rim ellipse
-    paintBrushStroke(ctx, 43, 33, 44, 63, 1.8, 'rgba(255, 253, 249, 0.88)', rand, 0.45);
-    paintBrushStroke(ctx, 52, 33, 52, 64, 1.4, 'rgba(132, 108, 86, 0.36)', rand, 0.45);
-    paintBrushStroke(ctx, 61, 33, 61, 64, 1.4, 'rgba(132, 108, 86, 0.34)', rand, 0.45);
-    paintBrushStroke(ctx, 70, 33, 69, 63, 1.5, 'rgba(132, 108, 86, 0.30)', rand, 0.45);
-
-    ctx.beginPath();
-    ctx.ellipse(cx, 25, 23, 6.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 250, 244, 0.80)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_goblet') {
-    paintGouacheDab(ctx, cx, cy + 2, 29, 28, -0.05, '#c8cbf2', rand, { noShadow: true, hiAlpha: 0.44 });
-    ctx.save();
-    // Dramatic 6-faceted hourglass crystal goblet + pedestal foot
-    ctx.beginPath();
-    ctx.moveTo(28, 25);
-    ctx.lineTo(35, 51);
-    ctx.lineTo(48, 66);
-    ctx.lineTo(46, 77);
-    ctx.lineTo(36, 87);
-    ctx.lineTo(76, 87);
-    ctx.lineTo(66, 77);
-    ctx.lineTo(64, 66);
-    ctx.lineTo(77, 51);
-    ctx.lineTo(84, 25);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(222, 226, 252, 0.74)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Faceted prism ridge lines & top rim ellipse
-    paintBrushStroke(ctx, 43, 32, 51, 64, 1.7, 'rgba(255, 254, 255, 0.90)', rand, 0.45);
-    paintBrushStroke(ctx, 69, 32, 61, 64, 1.6, 'rgba(92, 98, 168, 0.42)', rand, 0.45);
-    ctx.beginPath();
-    ctx.ellipse(cx, 25, 28, 6.8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(246, 248, 255, 0.82)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_bubble') {
-    paintGouacheDab(ctx, cx, cy + 3, 30, 27, 0.05, '#f8c6da', rand, { noShadow: true, hiAlpha: 0.44 });
-    ctx.save();
-    // Playful double-bulb undulating cloud wave glass
-    ctx.beginPath();
-    ctx.moveTo(34, 26);
-    ctx.quadraticCurveTo(22, 41, 37, 54);
-    ctx.quadraticCurveTo(22, 70, 36, 85);
-    ctx.quadraticCurveTo(56, 91, 76, 85);
-    ctx.quadraticCurveTo(90, 70, 75, 54);
-    ctx.quadraticCurveTo(90, 41, 78, 26);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(252, 224, 236, 0.74)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    paintBrushStroke(ctx, 35, 38, 39, 49, 2.8, 'rgba(255, 254, 252, 0.88)', rand, 0.55);
-    paintBrushStroke(ctx, 34, 64, 39, 78, 3.0, 'rgba(255, 254, 252, 0.88)', rand, 0.55);
-    ctx.beginPath();
-    ctx.ellipse(cx, 26, 22, 6.0, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 248, 252, 0.82)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_chalice') {
-    paintGouacheDab(ctx, cx, cy + 2, 32, 24, -0.04, '#fce0b2', rand, { noShadow: true, hiAlpha: 0.44 });
-    ctx.save();
-    // Ultra-wide low 8-petal ruffled sundae crown bowl + short pedestal foot
-    ctx.beginPath();
-    ctx.moveTo(18, 34);
-    ctx.quadraticCurveTo(22, 58, 46, 69);
-    ctx.quadraticCurveTo(48, 78, 36, 86);
-    ctx.lineTo(76, 86);
-    ctx.quadraticCurveTo(64, 78, 66, 69);
-    ctx.quadraticCurveTo(90, 58, 94, 34);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 236, 204, 0.76)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    paintBrushStroke(ctx, 31, 44, 42, 64, 1.8, 'rgba(255, 254, 248, 0.90)', rand, 0.5);
-    paintBrushStroke(ctx, 56, 43, 56, 65, 1.5, 'rgba(180, 108, 62, 0.34)', rand, 0.5);
-    paintBrushStroke(ctx, 81, 44, 70, 64, 1.6, 'rgba(180, 108, 62, 0.30)', rand, 0.5);
-
-    ctx.beginPath();
-    ctx.ellipse(cx, 34, 38, 8.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 250, 238, 0.82)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
-    return;
-  }
-
-  if (toolId === 'cup_square') {
-    paintGouacheDab(ctx, cx, cy + 2, 30, 27, 0.04, '#baeef5', rand, { noShadow: true, hiAlpha: 0.44 });
-    ctx.save();
-    // Rounded-square 4-sided crystal ice glass with heavy sham base
-    ctx.beginPath();
-    ctx.moveTo(28, 31);
-    ctx.lineTo(31, 80);
-    ctx.quadraticCurveTo(44, 87, 58, 86);
-    ctx.quadraticCurveTo(72, 85, 81, 78);
-    ctx.lineTo(84, 29);
-    ctx.quadraticCurveTo(71, 35, 58, 35);
-    ctx.quadraticCurveTo(43, 35, 28, 31);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(220, 247, 252, 0.76)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-
-    // Vertical rounded-corner fold & sham base cushion stroke
-    paintBrushStroke(ctx, 58, 37, 58, 84, 2.2, 'rgba(255, 254, 252, 0.92)', rand, 0.5);
-    paintBrushStroke(ctx, 33, 39, 35, 73, 2.4, 'rgba(255, 254, 252, 0.84)', rand, 0.5);
-    paintBrushStroke(ctx, 35, 78, 77, 76, 3.2, 'rgba(255, 253, 248, 0.88)', rand, 0.45);
-
-    ctx.beginPath();
-    ctx.moveTo(28, 31);
-    ctx.quadraticCurveTo(42, 23, 56, 23);
-    ctx.quadraticCurveTo(70, 23, 84, 29);
-    ctx.quadraticCurveTo(71, 35, 58, 35);
-    ctx.quadraticCurveTo(43, 35, 28, 31);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(244, 253, 255, 0.84)';
-    ctx.fill();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.restore();
-    applyColdPressGrain(ctx, size, size, rand, { grainAmp: 15, fleckCount: 2 });
+  if (Object.hasOwn(CUP_ICON_PAINTINGS, toolId)) {
+    paintCupIcon(ctx, CUP_ICON_PAINTINGS[toolId], rand, cx, cy, ink);
     return;
   }
 

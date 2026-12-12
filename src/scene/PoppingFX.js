@@ -19,23 +19,14 @@ export function createPoppingFX() {
   const aKind = new Float32Array(POOL_SIZE);
   const aColor = new Float32Array(POOL_SIZE * 3);
 
-  const posAttr = new THREE.InstancedBufferAttribute(aPos, 3);
-  const scaleAttr = new THREE.InstancedBufferAttribute(aScale, 1);
-  const alphaAttr = new THREE.InstancedBufferAttribute(aAlpha, 1);
-  const kindAttr = new THREE.InstancedBufferAttribute(aKind, 1);
-  const colorAttr = new THREE.InstancedBufferAttribute(aColor, 3);
-
-  posAttr.setUsage(THREE.DynamicDrawUsage);
-  scaleAttr.setUsage(THREE.DynamicDrawUsage);
-  alphaAttr.setUsage(THREE.DynamicDrawUsage);
-  kindAttr.setUsage(THREE.DynamicDrawUsage);
-  colorAttr.setUsage(THREE.DynamicDrawUsage);
-
-  baseGeo.setAttribute('aPos', posAttr);
-  baseGeo.setAttribute('aScale', scaleAttr);
-  baseGeo.setAttribute('aAlpha', alphaAttr);
-  baseGeo.setAttribute('aKind', kindAttr);
-  baseGeo.setAttribute('aColor', colorAttr);
+  const attributes = [
+    ['aPos', aPos, 3], ['aScale', aScale, 1], ['aAlpha', aAlpha, 1], ['aKind', aKind, 1], ['aColor', aColor, 3]
+  ].map(([name, array, itemSize]) => {
+    const attribute = new THREE.InstancedBufferAttribute(array, itemSize);
+    attribute.setUsage(THREE.DynamicDrawUsage);
+    baseGeo.setAttribute(name, attribute);
+    return attribute;
+  });
 
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -257,11 +248,7 @@ export function createPoppingFX() {
       }
 
       if (n > 0) {
-        posAttr.needsUpdate = true;
-        scaleAttr.needsUpdate = true;
-        alphaAttr.needsUpdate = true;
-        kindAttr.needsUpdate = true;
-        colorAttr.needsUpdate = true;
+        for (const attribute of attributes) attribute.needsUpdate = true;
       }
     },
     clear() {

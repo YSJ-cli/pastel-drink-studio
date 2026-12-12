@@ -27,10 +27,7 @@ export class DrinkState {
     this.activeBaseId = 'kiwi_jelly';
     this.layers = [];
 
-    this.activePourLiquidId = null;
-    this.quickPourLiquidId = null;
-    this.quickPourRemaining = 0;
-    this._pouredInCurrentPress = 0;
+    this._resetPourState();
 
     this.pourStreamAlpha = 0;
     this.pourRipple = 0;
@@ -66,6 +63,13 @@ export class DrinkState {
     this.onChange?.(this);
   }
 
+  _resetPourState() {
+    this.activePourLiquidId = null;
+    this.quickPourLiquidId = null;
+    this.quickPourRemaining = 0;
+    this._pouredInCurrentPress = 0;
+  }
+
   _resetMixState(initialDiffusion = 0.08) {
     this.diffusion = initialDiffusion;
     this.mixProgress = 0.0;
@@ -82,10 +86,7 @@ export class DrinkState {
       makeLayerFromLiquid(entry.liquidId, entry.amount)
     );
     this.layers.sort((a, b) => b.density - a.density);
-    this.activePourLiquidId = null;
-    this.quickPourLiquidId = null;
-    this.quickPourRemaining = 0;
-    this._pouredInCurrentPress = 0;
+    this._resetPourState();
     this.pourStreamAlpha = 0;
     this.pourRipple = 0;
     this._resetMixState(0.08);
@@ -95,10 +96,7 @@ export class DrinkState {
 
   empty() {
     this.layers = [];
-    this.activePourLiquidId = null;
-    this.quickPourLiquidId = null;
-    this.quickPourRemaining = 0;
-    this._pouredInCurrentPress = 0;
+    this._resetPourState();
     this.pourStreamAlpha = 0;
     this.pourRipple = 0;
     this._resetMixState(0.06);
@@ -315,20 +313,16 @@ export class DrinkState {
 
       cTmp.setStyle(l.absorbHex, THREE.LinearSRGBColorSpace);
       rAbs += cTmp.r * w; gAbs += cTmp.g * w; bAbs += cTmp.b * w;
-
       cTmp.setStyle(l.causticHex, THREE.LinearSRGBColorSpace);
       rCau += cTmp.r * w; gCau += cTmp.g * w; bCau += cTmp.b * w;
-
       cTmp.setStyle(l.shadowHex, THREE.LinearSRGBColorSpace);
       rShd += cTmp.r * w; gShd += cTmp.g * w; bShd += cTmp.b * w;
-
       cTmp.setStyle(l.sunHex, THREE.LinearSRGBColorSpace);
       rSun += cTmp.r * w; gSun += cTmp.g * w; bSun += cTmp.b * w;
     }
 
     const toHex = (r, g, b) =>
       `#${new THREE.Color(r / wTotal, g / wTotal, b / wTotal).getHexString(THREE.LinearSRGBColorSpace)}`;
-
     this._blendedColor.setRGB(rCol / wTotal, gCol / wTotal, bCol / wTotal, THREE.LinearSRGBColorSpace);
     this._blendedAbsorb.setRGB(rAbs / wTotal, gAbs / wTotal, bAbs / wTotal, THREE.LinearSRGBColorSpace);
 
@@ -583,10 +577,7 @@ export class DrinkState {
     this.mixProgress = snap.mixProgress ?? 0.0;
     this.targetMixProgress = snap.targetMixProgress ?? 0.0;
     this.swirlPhase = snap.swirlPhase ?? 0.0;
-    this.activePourLiquidId = null;
-    this.quickPourLiquidId = null;
-    this.quickPourRemaining = 0;
-    this._pouredInCurrentPress = 0;
+    this._resetPourState();
     this._recomputeBlendedProperties();
     this._emitChange();
   }

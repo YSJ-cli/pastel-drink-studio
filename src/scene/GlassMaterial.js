@@ -31,6 +31,27 @@ const SHARED_WOBBLE_VERT = /* glsl */ `
   }
 `;
 
+const CUP_VERTEX = /* glsl */ `
+  ${SHARED_WOBBLE_VERT}
+  void main() {
+    vUv = uv;
+    vHeightNorm = aHeightNorm;
+    vRimWeight = aRimWeight;
+    vec3 moved = applyCupMotion(position, aHeightNorm);
+    vec4 world = modelMatrix * vec4(moved, 1.0);
+    vWorldPos = world.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+function createMotionUniforms() {
+  return {
+    uWobble: { value: new THREE.Vector2() }, uCupTilt: { value: new THREE.Vector2() },
+    uLightPhase: { value: 0 }, uTime: { value: 0 }
+  };
+}
+
 export function createCupBackMaterial(preset) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -45,24 +66,9 @@ export function createCupBackMaterial(preset) {
       uRimColor: { value: pastelColor(preset.glass.rimHighlight) },
       uLightDir: { value: new THREE.Vector3(...preset.lightDir).normalize() },
       uGlassWeight: { value: 1.0 },
-      uWobble: { value: new THREE.Vector2() },
-      uCupTilt: { value: new THREE.Vector2() },
-      uLightPhase: { value: 0 },
-      uTime: { value: 0 }
+      ...createMotionUniforms()
     },
-    vertexShader: /* glsl */ `
-      ${SHARED_WOBBLE_VERT}
-      void main() {
-        vUv = uv;
-        vHeightNorm = aHeightNorm;
-        vRimWeight = aRimWeight;
-        vec3 moved = applyCupMotion(position, aHeightNorm);
-        vec4 world = modelMatrix * vec4(moved, 1.0);
-        vWorldPos = world.xyz;
-        vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
+    vertexShader: CUP_VERTEX,
     fragmentShader: /* glsl */ `
       uniform vec3 uGlassTint;
       uniform vec3 uRimColor;
@@ -118,10 +124,7 @@ export function createLiquidMaterial(preset) {
       uOpacity: { value: preset.jelly.opacity },
       uIorOffset: { value: preset.jelly.iorOffset },
       uBlurMip: { value: preset.jelly.blurMip },
-      uWobble: { value: new THREE.Vector2() },
-      uCupTilt: { value: new THREE.Vector2() },
-      uLightPhase: { value: 0 },
-      uTime: { value: 0 }
+      ...createMotionUniforms()
     },
     vertexShader: /* glsl */ `
       ${SHARED_WOBBLE_VERT}
@@ -253,24 +256,9 @@ export function createCupFrontMaterial(preset, doubleSided = false) {
       uIorOffset: { value: preset.glass.iorOffset },
       uBlurMip: { value: preset.glass.blurMip },
       uGlassWeight: { value: 1.0 },
-      uWobble: { value: new THREE.Vector2() },
-      uCupTilt: { value: new THREE.Vector2() },
-      uLightPhase: { value: 0 },
-      uTime: { value: 0 }
+      ...createMotionUniforms()
     },
-    vertexShader: /* glsl */ `
-      ${SHARED_WOBBLE_VERT}
-      void main() {
-        vUv = uv;
-        vHeightNorm = aHeightNorm;
-        vRimWeight = aRimWeight;
-        vec3 moved = applyCupMotion(position, aHeightNorm);
-        vec4 world = modelMatrix * vec4(moved, 1.0);
-        vWorldPos = world.xyz;
-        vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
+    vertexShader: CUP_VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D uRefractTex;
       uniform vec2 uResolution;

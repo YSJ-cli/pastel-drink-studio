@@ -391,38 +391,30 @@ export class ToppingSystem {
     return Math.min(0.14, volSum * 0.24);
   }
 
+  _addSettledTopping(type, preset, meshOptions, position, rotation, state) {
+    const { mesh, geometry, material, sharedGeometry } = createToppingMesh(type, preset, meshOptions);
+    mesh.position.set(...position);
+    mesh.rotation.set(...rotation);
+    this.group.add(mesh);
+    this.items.push(createItemState({
+      type, mesh, geometry, material, sharedGeometry,
+      pos: new THREE.Vector3(...position),
+      rot: new THREE.Euler(...rotation),
+      ...state,
+      falling: false, submerged: true, age: 1.5, popEnergy: 0, nextPopTimer: 0
+    }));
+  }
+
   loadFromPreset(preset) {
     this.clear();
     for (const spec of preset.fruits ?? []) {
       const def = resolvePhysicsDef(spec.type);
-      const { mesh, geometry, material, sharedGeometry } = createToppingMesh(spec.type, preset, {
+      this._addSettledTopping(spec.type, preset, {
         lagOffset: spec.lagOffset ?? 0,
         scale: spec.scale
+      }, spec.position, spec.rotation, {
+        def, scale: spec.scale ?? def.scale, lagOffset: spec.lagOffset ?? 0, variant: 0
       });
-      mesh.position.set(...spec.position);
-      mesh.rotation.set(...spec.rotation);
-      this.group.add(mesh);
-
-      this.items.push(
-        createItemState({
-          type: spec.type,
-          mesh,
-          geometry,
-          material,
-          sharedGeometry,
-          pos: new THREE.Vector3(...spec.position),
-          rot: new THREE.Euler(...spec.rotation),
-          def,
-          scale: spec.scale ?? def.scale,
-          lagOffset: spec.lagOffset ?? 0,
-          variant: 0,
-          falling: false,
-          submerged: true,
-          age: 1.5,
-          popEnergy: 0,
-          nextPopTimer: 0
-        })
-      );
     }
   }
 
@@ -969,35 +961,13 @@ export class ToppingSystem {
     const preset = snapshot.preset;
     for (const e of snapshot.entries) {
       const def = resolvePhysicsDef(e.type);
-      const { mesh, geometry, material, sharedGeometry } = createToppingMesh(e.type, preset, {
+      this._addSettledTopping(e.type, preset, {
         lagOffset: e.lagOffset,
         variant: e.variant,
         scale: e.scale
+      }, e.pos, e.rot, {
+        def, scale: e.scale, lagOffset: e.lagOffset, variant: e.variant
       });
-      mesh.position.set(...e.pos);
-      mesh.rotation.set(...e.rot);
-      this.group.add(mesh);
-
-      this.items.push(
-        createItemState({
-          type: e.type,
-          mesh,
-          geometry,
-          material,
-          sharedGeometry,
-          pos: new THREE.Vector3(...e.pos),
-          rot: new THREE.Euler(...e.rot),
-          def,
-          scale: e.scale,
-          lagOffset: e.lagOffset,
-          variant: e.variant,
-          falling: false,
-          submerged: true,
-          age: 1.5,
-          popEnergy: 0,
-          nextPopTimer: 0
-        })
-      );
     }
   }
 

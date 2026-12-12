@@ -247,8 +247,10 @@
             if (retry) retry.hidden = false;
           },
           done: function () {
-            if (finished || failed) return;
+            if (finished) return;
             finished = true;
+            failed = false;
+            if (retry) retry.hidden = true;
             cleanupTimers();
             pct = 100;
             renderPct();

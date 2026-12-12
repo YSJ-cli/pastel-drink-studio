@@ -139,40 +139,29 @@ export class IngredientPalette {
     const actionRow = document.createElement('div');
     actionRow.className = 'palette-tools';
 
-    const cupTool = this._buildToolButton('cup_bulky', '切换杯型（保留当前饮品）');
-    this.cupBtn = cupTool.btn;
-    this.cupIconCanvas = cupTool.canvas;
-    this.cupBtn.addEventListener('click', () => {
-      this.stage.sound?.unlock();
-      this.stage.toggleCupType();
-    });
-
-    const stirTool = this._buildToolButton('stir', '玻璃搅拌棒（点击拿起，在杯上划圈搅拌）', { halo: true });
-    this.stirBtn = stirTool.btn;
-    this.stirBtn.addEventListener('click', () => {
-      this.stage.sound?.unlock();
-      this.stage.toggleStirMode();
-      this._syncToolStates();
-    });
-
-    const shakeTool = this._buildToolButton('shake', '晃杯融色（快捷键 S）');
-    this.shakeBtn = shakeTool.btn;
-    this.shakeBtn.dataset.action = 'shake';
-    this.shakeBtn.addEventListener('click', () => {
-      this.stage.sound?.unlock();
-      this.stage.shakeCup();
-    });
-
-    const clearTool = this._buildToolButton('clear', '清空换新杯（快捷键 R）');
-    this.clearBtn = clearTool.btn;
-    this.clearBtn.dataset.action = 'empty';
-    this.clearBtn.addEventListener('click', () => {
-      this.stage.sound?.unlock();
-      this._stopToppingStream();
-      this.stage.emptyCup();
-    });
-
-    actionRow.append(this.cupBtn, this.stirBtn, this.shakeBtn, this.clearBtn);
+    const tools = [
+      ['cup', 'cup_bulky', '切换杯型（保留当前饮品）', () => this.stage.toggleCupType()],
+      ['stir', 'stir', '玻璃搅拌棒（点击拿起，在杯上划圈搅拌）', () => {
+        this.stage.toggleStirMode();
+        this._syncToolStates();
+      }],
+      ['shake', 'shake', '晃杯融色（快捷键 S）', () => this.stage.shakeCup(), 'shake'],
+      ['clear', 'clear', '清空换新杯（快捷键 R）', () => {
+        this._stopToppingStream();
+        this.stage.emptyCup();
+      }, 'empty']
+    ];
+    for (const [name, icon, label, action, dataAction] of tools) {
+      const { btn, canvas } = this._buildToolButton(icon, label, { halo: name === 'stir' });
+      this[`${name}Btn`] = btn;
+      if (name === 'cup') this.cupIconCanvas = canvas;
+      if (dataAction) btn.dataset.action = dataAction;
+      btn.addEventListener('click', () => {
+        this.stage.sound?.unlock();
+        action();
+      });
+      actionRow.appendChild(btn);
+    }
 
     this.mountEl.append(baseSection, div1, topSection, div2, actionRow);
 
@@ -348,19 +337,8 @@ export class IngredientPalette {
     const cupType = this.stage.drinkState.cupType;
     if (cupType !== this._renderedCupType && this.cupIconCanvas) {
       this._renderedCupType = cupType;
-      const CUP_ICONS = {
-        deli: 'cup_deli',
-        tulip: 'cup_tulip',
-        jar: 'cup_jar',
-        square: 'cup_square',
-        coupe: 'cup_coupe',
-        ribbed: 'cup_ribbed',
-        goblet: 'cup_goblet',
-        bubble: 'cup_bubble',
-        chalice: 'cup_chalice',
-        bulky: 'cup_bulky'
-      };
-      const iconId = CUP_ICONS[cupType] ?? 'cup_bulky';
+      const knownCups = ['deli', 'tulip', 'jar', 'square', 'coupe', 'ribbed', 'goblet', 'bubble', 'chalice', 'bulky'];
+      const iconId = `cup_${knownCups.includes(cupType) ? cupType : 'bulky'}`;
       renderToolIconCanvas(this.cupIconCanvas, iconId);
     }
     this.stirBtn?.classList.toggle('is-active-tool', this.stage.isStirMode());

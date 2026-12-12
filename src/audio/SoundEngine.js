@@ -53,9 +53,7 @@ export class SoundEngine {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0.0 : 0.92, this.ctx.currentTime, 0.04);
       if (!this.muted) {
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume().catch(() => {});
-        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         this._bgmNextTime = Math.max(this._bgmNextTime, this.ctx.currentTime + 0.06);
       }
     }
@@ -77,9 +75,7 @@ export class SoundEngine {
         this._initGraph();
         this._ready = true;
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       this._startBgmLoop();
       return true;
     } catch {
@@ -89,9 +85,7 @@ export class SoundEngine {
 
   _canSchedule() {
     if (!this._ready || !this.ctx || this.muted) return false;
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return true;
   }
 
@@ -299,37 +293,42 @@ export class SoundEngine {
       const humanDelay = (Math.random() - 0.5) * 0.018;
       const bellStart = Math.max(this.ctx.currentTime + 0.01, t + humanDelay);
 
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'sine';
+      const { osc, gain } = this._createTone();
       osc.frequency.setValueAtTime(bellFreq, bellStart);
-
       const peak = 0.075 + Math.random() * 0.045;
-      g.gain.setValueAtTime(0.0001, bellStart);
-      g.gain.linearRampToValueAtTime(peak, bellStart + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, bellStart + 0.85);
-
-      osc.connect(g);
-      g.connect(this.bgmGain);
-      osc.start(bellStart);
-      osc.stop(bellStart + 0.90);
+      this._scheduleTone(osc, gain, {
+        time: bellStart, peak, attack: 0.012, decay: 0.85,
+        stop: bellStart + 0.90, output: this.bgmGain
+      });
     }
+  }
+
+  _createTone(type = 'sine') {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    return { osc, gain };
+  }
+
+  _scheduleTone(osc, gain, { time, peak, attack, decay, stop, output = this.sfxGain, delay = null }) {
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+    osc.connect(gain);
+    gain.connect(output);
+    if (delay) gain.connect(delay);
+    osc.start(time);
+    osc.stop(stop);
   }
 
   _playWaterDroplet(freqStart, freqEnd, peak = 0.18, dur = 0.085) {
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
+    const { osc, gain } = this._createTone();
     osc.frequency.setValueAtTime(freqStart, now);
     osc.frequency.exponentialRampToValueAtTime(freqEnd, now + dur * 0.75);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(peak, now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(g);
-    g.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + dur + 0.015);
+    this._scheduleTone(osc, gain, {
+      time: now, peak, attack: 0.008, decay: dur, stop: now + dur + 0.015
+    });
   }
 
   _playNoiseBurst({ startFreq, peakFreq, endFreq, q = 1.3, peakGain = 0.35, duration = 0.24 }) {
@@ -364,17 +363,11 @@ export class SoundEngine {
   _playGlassPing(freq, volume = 0.22, duration = 0.18) {
     if (!this._canSchedule()) return;
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'sine';
+    const { osc, gain } = this._createTone();
     osc.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(volume, now + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(g);
-    g.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    this._scheduleTone(osc, gain, {
+      time: now, peak: volume, attack: 0.004, decay: duration, stop: now + duration + 0.02
+    });
   }
 
   updatePour(isPouring, fillFrac = 0, creaminess = 0.2) {
@@ -383,9 +376,7 @@ export class SoundEngine {
     const { mainFilter, mainGain, sparkleFilter, sparkleGain } = this._pourNodes;
 
     if (isPouring && !this.muted) {
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       const pitchShift = creaminess > 0.6 ? 0.85 : 1.05;
       const bodyFreq = (520 + fillFrac * 560) * pitchShift;
       const topFreq = (1900 + fillFrac * 780) * pitchShift;
@@ -412,9 +403,7 @@ export class SoundEngine {
     const { filter, gain } = this._stirNodes;
     const speedMag = Math.min(8.0, Math.abs(stirSpeed));
     if (speedMag > 0.35 && hasLiquid && !this.muted) {
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       const norm = Math.min(1.0, (speedMag - 0.35) / 5.5);
       filter.frequency.setTargetAtTime(320 + norm * 460, now, 0.06);
       gain.gain.setTargetAtTime(norm * 0.38, now, 0.05);
@@ -445,11 +434,7 @@ export class SoundEngine {
       const startF = isSoftQ ? 185 + Math.random() * 45 : 250 + Math.random() * 75;
       this._playWaterDroplet(startF, startF * 2.08, 0.34, 0.135);
       this._playNoiseBurst({
-        startFreq: 1650,
-        endFreq: 950,
-        q: 1.4,
-        peakGain: 0.24,
-        duration: 0.068
+        startFreq: 1650, endFreq: 950, q: 1.4, peakGain: 0.24, duration: 0.068
       });
     }
   }
@@ -461,19 +446,13 @@ export class SoundEngine {
     this._lastPopMs = ms;
 
     const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = 'triangle';
+    const { osc, gain } = this._createTone('triangle');
     const f = 2800 + Math.random() * 2600;
     osc.frequency.setValueAtTime(f, now);
     osc.frequency.exponentialRampToValueAtTime(f * 0.42, now + 0.018);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.22, now + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
-    osc.connect(g);
-    g.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.026);
+    this._scheduleTone(osc, gain, {
+      time: now, peak: 0.22, attack: 0.002, decay: 0.022, stop: now + 0.026
+    });
   }
 
   playShake() {
@@ -483,12 +462,8 @@ export class SoundEngine {
     this._lastShakeMs = ms;
 
     this._playNoiseBurst({
-      startFreq: 280,
-      peakFreq: 760,
-      endFreq: 340,
-      q: 1.3,
-      peakGain: 0.48,
-      duration: 0.28
+      startFreq: 280, peakFreq: 760, endFreq: 340,
+      q: 1.3, peakGain: 0.48, duration: 0.28
     });
     this._playGlassPing(1950 + Math.random() * 240, 0.12, 0.12);
   }
@@ -505,18 +480,12 @@ export class SoundEngine {
     const notes = variant === 'fusion' ? [783.99, 987.77, 1174.66] : [1046.5, 1318.51, 1567.98];
     notes.forEach((freq, idx) => {
       const t = this.ctx.currentTime + idx * 0.09;
-      const osc = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      osc.type = 'sine';
+      const { osc, gain } = this._createTone();
       osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.22, t + 0.014);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
-      osc.connect(g);
-      g.connect(this.sfxGain);
-      if (this.delayNode) g.connect(this.delayNode);
-      osc.start(t);
-      osc.stop(t + 0.55);
+      this._scheduleTone(osc, gain, {
+        time: t, peak: 0.22, attack: 0.014, decay: 0.52,
+        stop: t + 0.55, delay: this.delayNode
+      });
     });
   }
 

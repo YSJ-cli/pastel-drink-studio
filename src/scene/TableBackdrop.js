@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { pastelColor } from '../config/presets.js';
 
+const WORLD_VERTEX = /* glsl */ `
+  out vec3 vWorldPos;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorldPos = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
 export function createTableBackdrop(preset, cavity) {
   const group = new THREE.Group();
   group.name = 'TableBackdropGroup';
@@ -51,14 +60,7 @@ export function createTableBackdrop(preset, cavity) {
       uCupHeight: { value: cavity.height },
       uTime: { value: 0 }
     },
-    vertexShader: /* glsl */ `
-      out vec3 vWorldPos;
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorldPos = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
+    vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       uniform vec3 uBaseColor;
       uniform vec3 uDeepColor;
@@ -257,14 +259,7 @@ export function createTableBackdrop(preset, cavity) {
       uSunColor: { value: baseSunColor.clone() },
       uTopMistColor: { value: topMistColor.clone() }
     },
-    vertexShader: /* glsl */ `
-      out vec3 vWorldPos;
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorldPos = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
+    vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       uniform vec3 uBaseColor;
       uniform vec3 uDeepColor;

@@ -64,6 +64,15 @@ const GLSL_NOISE_LIB = /* glsl */ `
   }
 `;
 
+// 创建、缩放和销毁始终使用相同的渲染目标顺序。
+const RENDER_TARGETS = [
+  ['paperFrameRT'], ['strokeNoiseRT'],
+  ['tensorRT', true], ['blurHRT', true], ['blurSharpRT', true],
+  ['blurWideHRT', true], ['blurWideRT', true], ['flowRT', true],
+  ['strokeRT'], ['currFrameRT', false, true],
+  ['prevHistoryRT', false, true], ['nextHistoryRT', false, true]
+];
+
 export class PainterlyPostFX {
   constructor(renderer, width, height, options = {}) {
     this.renderer = renderer;
@@ -125,19 +134,10 @@ export class PainterlyPostFX {
   _createRenderTargets() {
     const hw = Math.max(1, Math.floor(this.width * 0.5));
     const hh = Math.max(1, Math.floor(this.height * 0.5));
-    this.paperFrameRT = this._makeRT(this.width, this.height);
-    this.strokeNoiseRT = this._makeRT(this.width, this.height);
-    this.tensorRT = this._makeRT(hw, hh);
-    this.blurHRT = this._makeRT(hw, hh);
-    this.blurSharpRT = this._makeRT(hw, hh);
-    this.blurWideHRT = this._makeRT(hw, hh);
-    this.blurWideRT = this._makeRT(hw, hh);
-    this.flowRT = this._makeRT(hw, hh);
-    this.strokeRT = this._makeRT(this.width, this.height);
-    if (!this.isThumbnail) {
-      this.currFrameRT = this._makeRT(this.width, this.height);
-      this.prevHistoryRT = this._makeRT(this.width, this.height);
-      this.nextHistoryRT = this._makeRT(this.width, this.height);
+    for (const [name, halfSize, historyOnly] of RENDER_TARGETS) {
+      if (!historyOnly || !this.isThumbnail) {
+        this[name] = this._makeRT(halfSize ? hw : this.width, halfSize ? hh : this.height);
+      }
     }
   }
 
@@ -896,18 +896,9 @@ export class PainterlyPostFX {
       this.height = h;
       const hw = Math.max(1, Math.floor(w * 0.5));
       const hh = Math.max(1, Math.floor(h * 0.5));
-      this.paperFrameRT.setSize(w, h);
-      this.strokeNoiseRT.setSize(w, h);
-      this.tensorRT.setSize(hw, hh);
-      this.blurHRT.setSize(hw, hh);
-      this.blurSharpRT.setSize(hw, hh);
-      this.blurWideHRT.setSize(hw, hh);
-      this.blurWideRT.setSize(hw, hh);
-      this.flowRT.setSize(hw, hh);
-      this.strokeRT.setSize(w, h);
-      this.currFrameRT?.setSize(w, h);
-      this.prevHistoryRT?.setSize(w, h);
-      this.nextHistoryRT?.setSize(w, h);
+      for (const [name, halfSize] of RENDER_TARGETS) {
+        this[name]?.setSize(halfSize ? hw : w, halfSize ? hh : h);
+      }
       this._hasHistory = false;
       this._paperDirty = true;
     } else {
@@ -990,18 +981,9 @@ export class PainterlyPostFX {
 
   dispose() {
     this.quadGeo.dispose();
-    this.paperFrameRT.dispose();
-    this.strokeNoiseRT.dispose();
-    this.tensorRT.dispose();
-    this.blurHRT.dispose();
-    this.blurSharpRT.dispose();
-    this.blurWideHRT.dispose();
-    this.blurWideRT.dispose();
-    this.flowRT.dispose();
-    this.strokeRT.dispose();
-    this.currFrameRT?.dispose();
-    this.prevHistoryRT?.dispose();
-    this.nextHistoryRT?.dispose();
+    for (const [name] of RENDER_TARGETS) {
+      this[name]?.dispose();
+    }
     this.paperMat.dispose();
     this.strokeNoiseMat.dispose();
     this.tensorMat.dispose();

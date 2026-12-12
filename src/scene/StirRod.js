@@ -79,14 +79,12 @@ export function createStirRod(preset) {
     `
   });
 
-  const stemMesh = new THREE.Mesh(stemGeo, material);
-  const finialMesh = new THREE.Mesh(finialGeo, material);
-  const tipMesh = new THREE.Mesh(tipGeo, material);
-  stemMesh.layers.set(2);
-  finialMesh.layers.set(2);
-  tipMesh.layers.set(2);
-
-  group.add(stemMesh, finialMesh, tipMesh);
+  const meshes = [stemGeo, finialGeo, tipGeo].map((geometry) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.layers.set(2);
+    return mesh;
+  });
+  group.add(...meshes);
 
   let active = false;
   let insertProgress = 0;

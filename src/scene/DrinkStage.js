@@ -750,23 +750,11 @@ export class DrinkStage {
   }
 
   _syncResolutionUniforms(w, h) {
-    if (this.liquidVolume?.material) {
-      this.liquidVolume.material.uniforms.uResolution.value.set(w, h);
-    }
-    if (this.cupFrontMat) {
-      this.cupFrontMat.uniforms.uResolution.value.set(w, h);
-    }
-    if (this.lidRimMat) {
-      this.lidRimMat.uniforms.uResolution.value.set(w, h);
-    }
-    if (this._outFrontMat) {
-      this._outFrontMat.uniforms.uResolution.value.set(w, h);
-    }
-    if (this._outLidMat) {
-      this._outLidMat.uniforms.uResolution.value.set(w, h);
-    }
-    if (this._outLiquidMat) {
-      this._outLiquidMat.uniforms.uResolution.value.set(w, h);
+    for (const material of [
+      this.liquidVolume?.material, this.cupFrontMat, this.lidRimMat,
+      this._outFrontMat, this._outLidMat, this._outLiquidMat
+    ]) {
+      if (material) material.uniforms.uResolution.value.set(w, h);
     }
   }
 
